@@ -2,6 +2,7 @@ import { Activity, CheckCircle2, Download, Eye, EyeOff, KeyRound, LogOut, Medal,
 import type { LucideIcon } from 'lucide-react';
 import { FormEvent, lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { adminToken, api, apiUrl } from '../lib/api';
+import { usePolling } from '../lib/usePolling';
 import { AdminControlRoom } from './AdminControlRoom';
 
 const AdminLiveStage = lazy(() => import('./AdminLiveStage').then((module) => ({ default: module.AdminLiveStage })));
@@ -31,7 +32,7 @@ function AdminLogin({ onSuccess }: { onSuccess: (token: string) => void }) {
 function AdminDashboard({ token, onLogout }: { token: string; onLogout: () => void }) {
   const [data, setData] = useState<Dashboard | null>(null); const [tab, setTab] = useState<'control' | 'stage' | 'overview' | 'entries' | 'editions' | 'results' | 'audit'>('control'); const [error, setError] = useState('');
   const load = useCallback(() => api<Dashboard>('/api/admin/dashboard', { token }).then(setData).catch((caught: Error & { code?: string }) => { if (caught.code === 'UNAUTHORIZED') onLogout(); else setError(caught.message); }), [token, onLogout]);
-  useEffect(() => { load(); const timer = window.setInterval(load, 20_000); return () => window.clearInterval(timer); }, [load]);
+  usePolling(load, 20_000);
   const patchEdition = async (patch: Record<string, unknown>) => { if (!data?.edition) return; setError(''); try { await api(`/api/admin/editions/${data.edition.id}`, { method: 'PATCH', token, body: JSON.stringify(patch) }); await load(); } catch (caught) { setError(caught instanceof Error ? caught.message : 'Güncelleme başarısız oldu.'); } };
   const tabLabels = { control: 'Reji', stage: '3D Canlı Sahne', overview: 'Genel Bakış', entries: 'Katılımcılar', editions: 'Dönemler', results: 'Sonuçlar', audit: 'Denetim Kaydı' };
   return <section className="mx-auto min-h-[80vh] max-w-[1580px] px-5 py-10 lg:px-8"><div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end"><div><p className="eyebrow">Yönetici kontrol odası</p><h1 className="mt-2 font-display text-4xl font-black uppercase sm:text-5xl">{data?.edition?.name || 'Nexavision'}</h1><p className="mt-2 text-pink-50/60">Canlı yayın, prova, jüri erişimi ve sonuç yönetimi.</p></div><div className="flex gap-2"><button className="btn-secondary" onClick={load}><RefreshCcw className="h-4 w-4" />Yenile</button><button className="btn-secondary" onClick={onLogout}><LogOut className="h-4 w-4" />Çıkış yap</button></div></div>{error && <p className="mt-5 rounded-xl border border-coral/30 bg-coral/15 p-4 text-pink-50">{error}</p>}<div className="panel mt-8 flex gap-2 overflow-x-auto rounded-2xl p-2">{(['control','stage','overview','entries','editions','results','audit'] as const).map((item) => <button key={item} onClick={() => setTab(item)} className={`rounded-xl px-5 py-2.5 text-sm font-bold transition ${tab === item ? 'bg-gradient-to-r from-electric to-coral text-white shadow-lg shadow-electric/25' : 'text-pink-50/55 hover:bg-white/10 hover:text-white'}`}>{tabLabels[item]}</button>)}</div>{tab === 'control' && data?.edition && <AdminControlRoom token={token} edition={data.edition} patchEdition={patchEdition} />}{tab === 'stage' && <Suspense fallback={<div className="panel mt-6 p-8 text-pink-50/60">3D sahne konsolu yükleniyor…</div>}><AdminLiveStage token={token} /></Suspense>}{tab === 'overview' && <Overview data={data} token={token} refresh={load} patchEdition={patchEdition} />}{tab === 'entries' && data?.edition && <Entries token={token} edition={data.edition} />}{tab === 'editions' && <Editions token={token} refreshDashboard={load} />}{tab === 'results' && data?.edition && <AdminResults token={token} edition={data.edition} patchEdition={patchEdition} />}{tab === 'audit' && <AuditLog token={token} />}</section>;
@@ -93,7 +94,15 @@ function AdminResults({ token, edition, patchEdition }: { token: string; edition
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     if (!edition.resultsOpenedAt) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 500);
+    // The countdown below only covers the first 26 seconds after results open; stop ticking after that.
+    const endsAt = Date.parse(edition.resultsOpenedAt) + 26_000;
+    setNow(Date.now());
+    if (Date.now() >= endsAt) return;
+    const timer = window.setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= endsAt) window.clearInterval(timer);
+    }, 500);
     return () => window.clearInterval(timer);
   }, [edition.resultsOpenedAt]);
   const download = async (format: 'json' | 'csv') => { const response = await fetch(`${apiUrl}/api/admin/export?editionId=${edition.id}&format=${format}`, { headers: { Authorization: `Bearer ${token}` } }); if (!response.ok) return; const blob = await response.blob(); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `nexavision-${edition.slug}-results.${format}`; link.click(); URL.revokeObjectURL(link.href); };

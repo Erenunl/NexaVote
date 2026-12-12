@@ -577,7 +577,18 @@ export function LiveStageView({ state, videoElement = null, videoReady = false, 
   const openingFinished = state.showState === 'opening' && state.introStartedAt !== null && Date.now() - state.introStartedAt >= INTRO_SECONDS * 1000;
   const showState = openingFinished ? 'live' : state.showState;
   const introStartedAt = openingFinished ? null : state.introStartedAt;
-  const dpr = state.quality === 'low' ? 1 : state.quality === 'medium' ? [1, 1.45] as [number, number] : [1, 1.8] as [number, number];
+  const dpr = state.quality === 'low' ? 1 : state.quality === 'medium' ? [1, 1.25] as [number, number] : [1, 1.5] as [number, number];
+  // In blackout every light channel is zero, so once the lights and camera have settled the frame
+  // never changes: render only on demand (camera drags still repaint) instead of every frame.
+  const [blackoutSettled, setBlackoutSettled] = useState(false);
+  const idle = showState === 'blackout' && blackoutSettled;
+
+  useEffect(() => {
+    setBlackoutSettled(false);
+    if (showState !== 'blackout') return;
+    const timer = window.setTimeout(() => setBlackoutSettled(true), (state.cameraSeconds + 1) * 1000);
+    return () => window.clearTimeout(timer);
+  }, [showState, state.cameraPreset, state.cameraSeconds]);
 
   useEffect(() => {
     const listener = () => setIsFullscreen(document.fullscreenElement === stageRef.current);
@@ -592,7 +603,7 @@ export function LiveStageView({ state, videoElement = null, videoReady = false, 
   };
 
   return <section ref={stageRef} className={`live-stage-viewport quality-${state.quality} ${publicView ? 'live-stage-public-viewport' : ''}`}>
-    <Canvas dpr={dpr} camera={{ position: cameraPresets.overview.position, fov: cameraPresets.overview.fov, near: 0.1, far: 400 }} gl={{ antialias: state.quality !== 'low', powerPreference: 'high-performance', alpha: false }} shadows={state.quality === 'high'} onCreated={({ gl, camera }) => { camera.lookAt(new THREE.Vector3(...cameraPresets.overview.target)); gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.28; gl.setClearColor('#010405'); }}>
+    <Canvas dpr={dpr} frameloop={idle ? 'demand' : 'always'} camera={{ position: cameraPresets.overview.position, fov: cameraPresets.overview.fov, near: 0.1, far: 400 }} gl={{ antialias: state.quality !== 'low', powerPreference: 'high-performance', alpha: false }} shadows={state.quality === 'high'} onCreated={({ gl, camera }) => { camera.lookAt(new THREE.Vector3(...cameraPresets.overview.target)); gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.28; gl.setClearColor('#010405'); }}>
       <Suspense fallback={null}><StageWorld controls={state.controls} showState={showState} introStartedAt={introStartedAt} reducedMotion={state.reducedMotion} quality={state.quality} cameraPreset={state.cameraPreset} cameraSeconds={state.cameraSeconds} videoElement={videoElement} videoReady={videoReady} interactive={interactive} /></Suspense>
     </Canvas>
     <LoadingOverlay />

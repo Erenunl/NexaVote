@@ -1,8 +1,9 @@
 import { Menu, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Brand } from './Brand';
 import { api } from '../lib/api';
+import { usePolling } from '../lib/usePolling';
 
 const links = [
   { to: '/', label: 'Ana Sayfa' },
@@ -17,24 +18,19 @@ export function Layout() {
   const [auroraMode, setAuroraMode] = useState('calm');
   const { pathname } = useLocation();
   useEffect(() => { window.scrollTo(0, 0); setOpen(false); }, [pathname]);
-  useEffect(() => {
-    let active = true;
-    const loadAtmosphere = () => api<{ edition: { auroraMode?: string } }>('/api/public/contest')
-      .then((data) => { if (active) setAuroraMode(data.edition.auroraMode || 'calm'); })
-      .catch(() => undefined);
-    void loadAtmosphere();
-    const timer = window.setInterval(loadAtmosphere, 4000);
-    return () => { active = false; window.clearInterval(timer); };
-  }, []);
+  const loadAtmosphere = useCallback(() => api<{ edition: { auroraMode?: string } }>('/api/public/contest')
+    .then((data) => setAuroraMode(data.edition.auroraMode || 'calm'))
+    .catch(() => undefined), []);
+  usePolling(loadAtmosphere, 4000);
   return (
-    <div className={`aurora-mode-${auroraMode} min-h-screen overflow-x-hidden`}>
+    <div className={`aurora-mode-${auroraMode} ${pathname.startsWith('/admin') ? 'aurora-still' : ''} min-h-screen overflow-x-hidden`}>
       <div className="broadcast-bg" aria-hidden="true">
         <span className="spark-field" />
         <span className="ribbon ribbon-one" />
         <span className="ribbon ribbon-two" />
         <span className="ribbon ribbon-three" />
       </div>
-      <header className="sticky top-0 z-40 border-b border-white/20 bg-purple/75 shadow-[0_8px_35px_rgba(72,17,100,.25)] backdrop-blur-2xl">
+      <header className="sticky top-0 z-40 border-b border-white/20 bg-purple/75 shadow-[0_8px_35px_rgba(72,17,100,.25)] backdrop-blur-md">
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 lg:px-8">
           <Link to="/"><Brand /></Link>
           <nav className="hidden items-center gap-8 md:flex" aria-label="Ana menü">
@@ -49,7 +45,7 @@ export function Layout() {
         {open && <div className="border-t border-white/20 bg-purple/95 p-5 md:hidden"><div className="flex flex-col gap-3">{links.map((item) => <Link key={item.to} to={item.to} onClick={() => setOpen(false)} className="rounded-xl px-4 py-3 font-semibold text-pink-50 hover:bg-white/10">{item.label}</Link>)}<Link to="/admin" onClick={() => setOpen(false)} className="rounded-xl px-4 py-3 font-semibold text-pink-100/75 hover:bg-white/10">Yönetici</Link><Link to="/jury" onClick={() => setOpen(false)} className="btn-primary mt-2">Jüri girişi</Link></div></div>}
       </header>
       <main key={pathname} className="page-transition"><Outlet /></main>
-      <footer className="border-t border-white/15 bg-purple/35 px-5 py-8 text-center text-sm text-pink-100/55 backdrop-blur-lg">Nexavision bağımsız bir hayran yarışması platformudur. Eurovision Şarkı Yarışması ile bağlantılı değildir.</footer>
+      <footer className="border-t border-white/15 bg-purple/35 px-5 py-8 text-center text-sm text-pink-100/55">Nexavision bağımsız bir hayran yarışması platformudur. Eurovision Şarkı Yarışması ile bağlantılı değildir.</footer>
     </div>
   );
 }

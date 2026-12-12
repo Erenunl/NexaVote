@@ -1,6 +1,7 @@
 import { Clapperboard, Eye, EyeOff, MonitorPlay, Play, Radio, RotateCcw, Snowflake, Sparkles, Square, Waves, Zap } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { api } from '../lib/api';
+import { usePolling } from '../lib/usePolling';
 
 export type ControlRoomEdition = {
   id: string;
@@ -45,15 +46,18 @@ export function AdminControlRoom({ token, edition, patchEdition }: {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
 
+  const lastJuries = useRef('');
   const load = useCallback(() => api<{ submittedJuries: RejiJury[] }>(`/api/admin/results?editionId=${edition.id}`, { token })
-    .then((data) => setJuries(data.submittedJuries))
+    .then((data) => {
+      // Skip the re-render when the 3-second poll brings back the same list.
+      const key = JSON.stringify(data.submittedJuries);
+      if (key === lastJuries.current) return;
+      lastJuries.current = key;
+      setJuries(data.submittedJuries);
+    })
     .catch((caught: Error) => setError(caught.message)), [edition.id, token]);
 
-  useEffect(() => {
-    void load();
-    const timer = window.setInterval(load, 3000);
-    return () => window.clearInterval(timer);
-  }, [load]);
+  usePolling(load, 3000);
 
   const liveRevealed = useMemo(() => juries.filter((jury) => jury.revealOrder != null).sort((a, b) => Number(a.revealOrder) - Number(b.revealOrder)), [juries]);
   const rehearsalRevealed = useMemo(() => juries.filter((jury) => jury.rehearsalRevealOrder != null).sort((a, b) => Number(a.rehearsalRevealOrder) - Number(b.rehearsalRevealOrder)), [juries]);

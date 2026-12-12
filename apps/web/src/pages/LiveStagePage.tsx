@@ -24,7 +24,8 @@ export function LiveStagePage() {
     let cancelled = false;
     let inFlight = false;
     const load = async () => {
-      if (inFlight) return;
+      // A hidden tab does not need the stage state; it catches up as soon as it is shown.
+      if (inFlight || document.visibilityState === 'hidden') return;
       inFlight = true;
       try {
         const response = await api<PublicStageResponse>('/api/public/live-stage');
@@ -46,9 +47,11 @@ export function LiveStagePage() {
         inFlight = false;
       }
     };
+    const onVisibility = () => { if (document.visibilityState === 'visible') void load(); };
     void load();
     const timer = window.setInterval(load, 600);
-    return () => { cancelled = true; window.clearInterval(timer); };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => { cancelled = true; window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisibility); };
   }, []);
 
   if (!ready) return <main className="live-stage-public-shell live-stage-public-loading"><Radio /><strong>Canlı sahneye bağlanılıyor</strong><span>3D yayın hazırlanıyor…</span></main>;
