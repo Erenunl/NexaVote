@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
+import { brandLogoAlt, brandLogoUrl } from '../lib/branding';
 
 type Contest = { id: string; name: string; year: number; phase: 'draft' | 'open' | 'closed'; resultsPublic: boolean; publicStatusEnabled: boolean; votingDeadline?: string; participants: number; submitted: number };
 type Status = { countryId: string; country: string; flag: string; status: 'offline' | 'online' | 'voting' | 'submitted' };
@@ -27,23 +28,34 @@ export function HomePage() {
 
   return (
     <>
-      <section className="relative mx-auto grid min-h-[720px] max-w-7xl items-center gap-10 px-5 py-16 lg:grid-cols-[1fr_1fr] lg:px-8 lg:py-20">
+      <section className="uk-hero relative mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 lg:grid-cols-[1fr_1fr] lg:px-8 lg:py-20">
         <div className="relative z-10">
-          <div className="broadcast-chip mb-7"><span className="status-dot animate-pulseSoft bg-orange shadow-[0_0_14px_#ff682d]" /> {phaseLabel}</div>
-          <p className="eyebrow mb-4">Uluslararası hayran yarışması</p>
-          <h1 className="max-w-4xl font-display text-6xl font-black uppercase leading-[.86] tracking-[-0.055em] sm:text-8xl lg:text-[6.3rem]">
-            Kuzeyin ışığında.<br /><span className="text-gradient">Her ses.</span>
+          <p className="uk-eyebrow"><span aria-hidden="true" /> UNITED KINGDOM 2026</p>
+          <h1 className="uk-headline font-display font-black uppercase">
+            Sahne<span className="uk-headline-accent"> Birleşik<br />Krallık’ta.</span>
           </h1>
-          <p className="mt-7 max-w-xl text-lg leading-8 text-pink-50/75">Nexavision yeni döneminde kuzeyin ışıkları altında yeniden buluşuyor—her ülkenin bir şarkı getirdiği, her jürinin geceye yön verdiği ve her puanın gösteriyi değiştirdiği yarışma.</p>
-          <div className="mt-9 flex flex-wrap gap-3"><Link to="/participants" className="btn-primary">Şarkıları keşfet <ArrowRight className="h-4 w-4" /></Link><Link to="/jury" className="btn-secondary">Jüri odasına gir</Link></div>
-          <div className="mt-11 flex flex-wrap gap-x-9 gap-y-4 border-t border-white/20 pt-6 text-sm text-pink-100/60">
+          <p className="mt-6 max-w-md text-base leading-7 text-pink-50/75 sm:text-lg">Helsinki’nin kazananı Birleşik Krallık. Nexavision’ın yeni sahnesine hoş geldin.</p>
+          <div className="mt-7 flex flex-wrap gap-3"><Link to="/champions" className="btn-primary"><Trophy className="h-4 w-4" /> Şampiyonlar</Link><Link to="/participants" className="btn-secondary">Şarkıları keşfet <ArrowRight className="h-4 w-4" /></Link></div>
+        </div>
+        <div className="uk-poster">
+          <div className="uk-poster-grooves" aria-hidden="true" />
+          <div className="uk-poster-beams" aria-hidden="true" />
+          <img src={brandLogoUrl} alt={brandLogoAlt} className="uk-poster-logo" fetchPriority="high" />
+          <div className="uk-poster-caption"><Trophy className="h-5 w-5" aria-hidden="true" /><div><p>Helsinki şampiyonu</p><strong>Birleşik Krallık</strong></div><span aria-hidden="true">GB</span></div>
+        </div>
+      </section>
+      <section className="mx-auto grid max-w-7xl gap-5 px-5 pb-12 lg:grid-cols-2 lg:px-8" aria-label="Yarışma durumu">
+        <div className="panel p-5 sm:p-7">
+          <div className="broadcast-chip mb-5"><span className="status-dot bg-orange" /> {phaseLabel}</div>
+          <h2 className="font-display text-2xl font-bold">{contest?.name ?? 'Yarışma durumu'}</h2>
+          <div className="mt-4 flex flex-wrap gap-x-9 gap-y-4 border-t border-white/20 pt-5 text-sm text-pink-100/60">
             <span><strong className="hero-number mr-2 font-display text-2xl text-white">{contest?.participants ?? '—'}</strong>ülke</span>
             <span><strong className="hero-number mr-2 font-display text-2xl text-white">{submitted}</strong>jüri oyunu gönderdi</span>
             {deadline && <span className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-orange" />Bitiş: {deadline}</span>}
           </div>
+          <Link to="/jury" className="btn-secondary mt-6">Jüri odasına gir</Link>
         </div>
-        <div className="hero-stage-orbit mx-auto flex aspect-square w-full max-w-[590px] items-center justify-center p-7 sm:p-14">
-          <div className="panel hero-status-panel relative z-10 w-full max-w-md overflow-hidden p-5 sm:p-7">
+          <div className="panel relative w-full overflow-hidden p-5 sm:p-7">
             <div className="mb-5 flex items-center justify-between">
               <div><p className="eyebrow">{statusPublic ? 'Canlı jüri durumu' : 'Jüri ülkeleri'}</p><h2 className="mt-1 font-display text-2xl font-bold">{statusPublic ? 'Sahnenin dört bir yanı' : 'Herkese gösterim şu an kapalı'}</h2></div>
               <span className={`grid h-11 w-11 place-items-center rounded-full shadow-lg ${statusPublic ? 'bg-gradient-to-br from-pink to-orange shadow-pink/30' : 'border border-white/15 bg-white/10 text-pink-50/55'}`}>{statusPublic ? <Radio className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}</span>
@@ -56,7 +68,6 @@ export function HomePage() {
             {visibleStatuses.length === 0 && <p className="rounded-xl border border-dashed border-white/15 px-4 py-6 text-center text-sm text-pink-50/45">Katılımcı ülkeler henüz eklenmedi.</p>}
             {statusPublic && <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-gradient-to-r from-orange via-pink to-softpink transition-all" style={{ width: `${contest?.participants ? Math.round(submitted / contest.participants * 100) : 36}%` }} /></div>}
           </div>
-        </div>
       </section>
       <section className="mx-auto max-w-7xl px-5 pb-24 lg:px-8">
         <div className="grid gap-4 md:grid-cols-3">{features.map(({ Icon, title, copy }, index) => (

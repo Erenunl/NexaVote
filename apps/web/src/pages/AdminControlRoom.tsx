@@ -129,7 +129,7 @@ export function AdminControlRoom({ token, edition, patchEdition }: {
 
     <div className="grid gap-6 2xl:grid-cols-[1.05fr_.95fr]">
       <section className="panel p-5 sm:p-6">
-        <div className="relative z-10 flex items-start justify-between gap-4"><div><p className="reji-kicker">Atmosfer masası</p><h3 className="mt-2 font-display text-2xl font-bold">Kuzey ışıkları</h3><p className="mt-1 text-sm text-pink-50/55">Yoğunluk anında bütün açık sayfalara aktarılır.</p></div><Sparkles className="text-softpink" /></div>
+        <div className="relative z-10 flex items-start justify-between gap-4"><div><p className="reji-kicker">Atmosfer masası</p><h3 className="mt-2 font-display text-2xl font-bold">Yayın ışıkları</h3><p className="mt-1 text-sm text-pink-50/55">Yoğunluk anında bütün açık sayfalara aktarılır.</p></div><Sparkles className="text-softpink" /></div>
         <div className="relative z-10 mt-5 grid gap-3 sm:grid-cols-2">
           {atmosphereModes.map(({ id, label, note, Icon }) => <button key={id} type="button" onClick={() => patchEdition({ auroraMode: id })} className={`reji-scene-button ${edition.auroraMode === id ? 'reji-scene-button-active' : ''}`}><Icon className="h-5 w-5" /><span><strong>{label}</strong><small>{note}</small></span></button>)}
         </div>

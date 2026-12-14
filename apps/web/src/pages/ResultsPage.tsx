@@ -1,6 +1,7 @@
 import { Expand, LockKeyhole, Radio, Sparkles, Trophy } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../lib/api';
+import { brandLogoUrl, broadcastBrand } from '../lib/branding';
 
 type Result = { countryId: string; country: string; flag: string; totalPoints: number };
 type RevealScore = { countryId: string; country: string; flag: string; points: number };
@@ -64,7 +65,7 @@ const WINNER_TIMING = {
 const openingAudioUrl = `${import.meta.env.BASE_URL}results-opening-main.mp3`;
 const openingStingerUrl = `${import.meta.env.BASE_URL}results-opening-stinger.mp3`;
 const openingVideoUrl = `${import.meta.env.BASE_URL}results-opening.mp4`;
-const openingLogoUrl = `${import.meta.env.BASE_URL}nexavision-helsinki-2026-logo.png`;
+const openingLogoUrl = brandLogoUrl;
 const guestVideoUrl = `${import.meta.env.BASE_URL}guest-performance.mp4`;
 const winnerVideoUrl = `${import.meta.env.BASE_URL}winner-studio.mp4`;
 
@@ -624,7 +625,7 @@ export function ResultsPage() {
           <span className="opening-stinger-glint" />
           <span className="opening-stinger-flash" />
           <div className="opening-stinger-spectrum">{Array.from({ length: 11 }, (_, index) => <i key={index} />)}</div>
-          <div className="opening-stinger-caption"><small>NEXAVISION · HELSINKI 2026</small><strong>SAHNE HAZIR</strong></div>
+          <div className="opening-stinger-caption"><small>{broadcastBrand}</small><strong>SAHNE HAZIR</strong></div>
         </div>}
         {openingBuildVisible && <div className="opening-build-show pointer-events-none absolute inset-0 z-[7]" aria-hidden="true">
           <span className="opening-build-orbit" />
@@ -638,7 +639,7 @@ export function ResultsPage() {
         </div>
         {openingElapsed !== null && openingElapsed >= OPENING_TIMING.titleAt && openingElapsed < OPENING_TIMING.titleEndAt && <div className="results-opening-title absolute inset-0 z-10">
           <div className="opening-title-lockup">
-            <span className="opening-title-kicker">NEXAVISION · HELSINKI 2026</span>
+            <span className="opening-title-kicker">{broadcastBrand}</span>
             <span className="opening-word opening-word-united">UNITED</span>
             <span className="opening-word opening-word-by"><i />BY<i /></span>
             <span className="opening-word opening-word-music">MUSIC</span>

@@ -9,6 +9,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { api } from '../lib/api';
+import { broadcastBrand } from '../lib/branding';
 import { StageBroadcastVideo, type StageVideoStatus } from '../components/StageBroadcastVideo';
 import { mediaPosition, normalizeStageMedia, stageVideos, type StageMedia } from '../lib/stageMedia';
 import { batchStageGeometry, seatLightMatrices } from '../lib/stageGeometry';
@@ -607,7 +608,7 @@ export function LiveStageView({ state, videoElement = null, videoReady = false, 
       <Suspense fallback={null}><StageWorld controls={state.controls} showState={showState} introStartedAt={introStartedAt} reducedMotion={state.reducedMotion} quality={state.quality} cameraPreset={state.cameraPreset} cameraSeconds={state.cameraSeconds} videoElement={videoElement} videoReady={videoReady} interactive={interactive} /></Suspense>
     </Canvas>
     <LoadingOverlay />
-    <div className="live-stage-hud"><span>NEXAVISION · HELSINKI 2026</span><strong>{cameraPresets[state.cameraPreset].label}</strong></div>
+    <div className="live-stage-hud"><span>{broadcastBrand}</span><strong>{cameraPresets[state.cameraPreset].label}</strong></div>
     <button className="live-stage-fullscreen" type="button" onClick={toggleFullscreen}>{isFullscreen ? <Minimize2 /> : <Maximize2 />}<span>{isFullscreen ? 'Tam ekrandan çık' : 'Tam ekran'}</span></button>
     {showState === 'blackout' && <div className="live-stage-blackout"><Sparkles /><strong>Sahne beklemede</strong><span>{publicView ? 'Canlı yayın rejiden başlatıldığında burada görünecek.' : 'Rejiden açılışı başlatın veya doğrudan açın.'}</span></div>}
     {children}
